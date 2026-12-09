@@ -1,7 +1,7 @@
 // Public API base for sections that do not need a token (brands, videos)
-export const API_BASE = import.meta.env.VITE_API_URL || "https://manga.asfischolar.org";
+export const API_BASE = import.meta.env.BACKEND_URL || "https://manga.asfischolar.org";
 
-const API_KEY = import.meta.env.VITE_CORS_API_KEY;
+const API_KEY = import.meta.env.CORS_API_KEY;
 
 export const apiHeaders = (): Record<string, string> => {
   const headers: Record<string, string> = {};
