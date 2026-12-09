@@ -23,6 +23,14 @@ const emptyForm = {
   websiteUrl: "",
 };
 
+// Store a full URL. Without a scheme the browser treats the link as a page on this site.
+const normalizeUrl = (url: string) => {
+  const trimmed = (url || "").trim();
+  if (!trimmed) return "";
+  if (/^(https?:)?\/\//i.test(trimmed) || /^(mailto:|tel:)/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+};
+
 const BrandManager = () => {
   const { get, post, put, del, patch } = useApiClient();
   const [brands, setBrands] = useState<Brand[]>([]);
@@ -107,8 +115,8 @@ const BrandManager = () => {
       const body = new FormData();
       body.append("name", form.name);
       body.append("description", form.description);
-      body.append("instagramUrl", form.instagramUrl);
-      body.append("websiteUrl", form.websiteUrl);
+      body.append("instagramUrl", normalizeUrl(form.instagramUrl));
+      body.append("websiteUrl", normalizeUrl(form.websiteUrl));
       if (logoFile) body.append("logo", logoFile);
 
       if (editing) {
