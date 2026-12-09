@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Eye, ChevronLeft, ChevronRight, Edit3, Trash2, X, AlertTriangle, Save } from "lucide-react";
+import { Eye, ChevronLeft, ChevronRight, Edit3, Trash2, X, AlertTriangle, Save, ArrowUp, ArrowDown } from "lucide-react";
 import { useApiClient } from "@/utils/apiClient";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "../ui/button";
 
 const DashboardPortfolio = () => {
-  const { get, post, put, del } = useApiClient();
+  const { get, post, put, del, patch } = useApiClient();
   const [portfolioItems, setPortfolioItems] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -74,6 +74,15 @@ const DashboardPortfolio = () => {
     setItemToEdit(null);
   };
 
+  const handleMove = async (item: any, direction: 'up' | 'down') => {
+    try {
+      await patch(`/portfolioItems/${item.id}/move`, { direction });
+      await fetchPortfolioItems();
+    } catch (err) {
+      console.error("Failed to reorder item", err);
+    }
+  };
+
   if (isLoading && currentPage === 1) {
     return (
       <div className="flex justify-center py-20">
@@ -103,7 +112,7 @@ const DashboardPortfolio = () => {
 
       {/* 2. ADMIN PORTFOLIO GRID */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {portfolioItems.map((item) => (
+        {portfolioItems.map((item, index) => (
           <motion.div 
             layout
             initial={{ opacity: 0, scale: 0.9 }}
@@ -144,6 +153,28 @@ const DashboardPortfolio = () => {
               </div>
               
               {/* ADMIN ACTIONS */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleMove(item, 'up')}
+                  disabled={index === 0}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
+                  aria-label="Move item up"
+                >
+                  <ArrowUp className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => handleMove(item, 'down')}
+                  disabled={index === portfolioItems.length - 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
+                  aria-label="Move item down"
+                >
+                  <ArrowDown className="w-3 h-3" />
+                </button>
+                <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest ml-auto">
+                  Order {index + 1}
+                </span>
+              </div>
+
               <div className="pt-4 flex gap-2 border-t border-white/5">
                 <button 
                   onClick={() => setItemToEdit(item)}

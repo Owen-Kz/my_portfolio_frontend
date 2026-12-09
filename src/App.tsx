@@ -12,6 +12,8 @@ import Signup from "./pages/SignUp";
 import DashboardLayout from "./pages/dashboard/DashboardLayout";
 import DashboardHome from "./pages/dashboard/DashboardHome";
 import PortfolioItems from "./pages/dashboard/PortfolioItems";
+import BrandsPage from "./pages/dashboard/Brands";
+import VideosPage from "./pages/dashboard/Videos";
 import ProtectedRoute from "./components/ProtectedRoute";
 import WebPortfolioIndex from "./pages/WebPortfolioIndex";
 import DevDashboard from "./pages/dashboard/web/DashboardWeb";
@@ -30,6 +32,8 @@ const App = () => (
             {/* Main portfolio routes */}
             <Route path="/" element={<Index />} />
             <Route path="/portfolio" element={<Index />} />
+            <Route path="/videos" element={<Index />} />
+            <Route path="/brands" element={<Index />} />
             <Route path="/about" element={<Index />} />
             <Route path="/contact" element={<Index />} />
             <Route path="/webapps" element={<WebPortfolioIndex />} />
@@ -48,6 +52,8 @@ const App = () => (
               <Route element={<DashboardLayout />}>
                 <Route path="/dashboard" element={<DashboardHome />} />
                 <Route path="/dashboard/portfolio" element={<PortfolioItems />} />
+                <Route path="/dashboard/brands" element={<BrandsPage />} />
+                <Route path="/dashboard/videos" element={<VideosPage />} />
                 <Route path="/dashboard/upload" element={<UploadPortfolio />} />
                 <Route path="/dashboard/dev" element={<DevDashboard />} />
                 <Route path="/dashboard/upload/dev" element={<UploadDevPortfolio />} />

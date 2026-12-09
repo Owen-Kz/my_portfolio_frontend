@@ -10,6 +10,8 @@ import {
   LogOut, 
   ExternalLink, 
   Terminal,
+  Briefcase,
+  Video,
   Plus,
   X,
   ChevronUp,
@@ -36,6 +38,8 @@ const DashboardLayout = () => {
     { path: '/dashboard', icon: LayoutDashboard, label: 'Overview', group: 'System' },
     { path: '/dashboard/portfolio', icon: Image, label: 'Design Lab', group: 'Assets' },
     { path: '/dashboard/dev', icon: Terminal, label: 'Dev Console', group: 'Assets' },
+    { path: '/dashboard/brands', icon: Briefcase, label: 'Brands', group: 'Assets' },
+    { path: '/dashboard/videos', icon: Video, label: 'Videos', group: 'Assets' },
   ];
 
   const uploadItems = [

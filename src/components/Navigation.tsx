@@ -19,6 +19,8 @@ const Navigation = () => {
 
   const navItems = [
     { name: 'Work', href: '/portfolio', id: 'portfolio', icon: Folder },
+    { name: 'Videos', href: '/videos', id: 'videos', icon: Globe },
+    { name: 'Brands', href: '/brands', id: 'brands', icon: User },
     { name: 'About', href: '/about', id: 'about', icon: User },
     { name: 'Apps', href: '/webapps', id: 'web-projects', icon: Globe }
   ];

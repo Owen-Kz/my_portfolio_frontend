@@ -1,6 +1,8 @@
 import Navigation from "@/components/Navigation";
 import Hero from "@/components/Hero";
 import Portfolio from "@/components/Portfolio";
+import Videos from "@/components/Videos";
+import Brands from "@/components/Brands";
 import About from "@/components/About";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
@@ -94,6 +96,14 @@ const Index = () => {
       
       <section id="portfolio" itemScope itemType="https://schema.org/VisualArtwork">
         <Portfolio />
+      </section>
+      
+      <section id="videos" itemScope itemType="https://schema.org/VideoObject">
+        <Videos />
+      </section>
+
+      <section id="brands" itemScope itemType="https://schema.org/Organization">
+        <Brands />
       </section>
       
       <section id="about" itemScope itemType="https://schema.org/AboutPage">
