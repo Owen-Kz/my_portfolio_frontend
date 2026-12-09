@@ -3,18 +3,20 @@ import { useState, useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { 
   Eye, ChevronLeft, ChevronRight, Globe, Smartphone, 
-  Code, Server, Trash2, Edit3, Terminal, Cpu, Activity 
+  Code, Server, Trash2, Edit3, Terminal, Cpu, Activity,
+  ArrowUp, ArrowDown
 } from "lucide-react";
 import { useApiClient } from "@/utils/apiClient";
 import { motion, AnimatePresence } from "framer-motion";
 
 const DevDashboardItems = () => {
-  const { get } = useApiClient();
+  const { get, patch } = useApiClient();
   const [portfolioItems, setPortfolioItems] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [currentImageIndices, setCurrentImageIndices] = useState<Record<string, number>>({});
 
@@ -49,14 +51,14 @@ const DevDashboardItems = () => {
       setIsLoading(true);
       const categoryParam = selectedCategory === 'All' ? '' : `&category=${selectedCategory}`;
       const response = await get(`/getDevPortfolioItems?page=${currentPage}&limit=${itemsPerPage}${categoryParam}`);
-      
-      if (currentPage === 1) setPortfolioItems(response.items);
-      else setPortfolioItems(prev => [...prev, ...response.items]);
-      
-      setTotalPages(response.total);
-      
+
+      setPortfolioItems(response.items || []);
+      setTotalPages(response.pagination?.totalPages || 1);
+      setTotalItems(response.pagination?.totalItems || 0);
+      setError(null);
+
       const newIndices = {...currentImageIndices};
-      response.items.forEach((item: any) => {
+      (response.items || []).forEach((item: any) => {
         if (!newIndices[item.id]) newIndices[item.id] = 0;
       });
       setCurrentImageIndices(newIndices);
@@ -70,6 +72,20 @@ const DevDashboardItems = () => {
   const goToNextImage = (itemId: string, max: number, e: React.MouseEvent) => {
     e.stopPropagation();
     setCurrentImageIndices(prev => ({ ...prev, [itemId]: (prev[itemId] + 1) % max }));
+  };
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
+  };
+
+  const handleMove = async (item: any, direction: 'up' | 'down') => {
+    try {
+      await patch(`/devPortfolioItems/${item.id}/move`, { direction });
+      await fetchItems();
+    } catch (err) {
+      console.error("Failed to reorder item", err);
+    }
   };
 
   if (isLoading && currentPage === 1) {
@@ -99,9 +115,11 @@ const DevDashboardItems = () => {
         ))}
       </div>
 
+      {error && <p className="text-red-400 text-xs font-bold uppercase tracking-widest">{error}</p>}
+
       {/* 2. REPOSITORY GRID */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {portfolioItems.map((item) => (
+        {portfolioItems.map((item, index) => (
           <motion.div 
             layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
             key={item.id}
@@ -161,6 +179,29 @@ const DevDashboardItems = () => {
                 )}
               </div>
 
+              {/* Order Controls */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => handleMove(item, 'up')}
+                  disabled={currentPage === 1 && index === 0}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
+                  aria-label="Move item up"
+                >
+                  <ArrowUp className="w-3 h-3" />
+                </button>
+                <button
+                  onClick={() => handleMove(item, 'down')}
+                  disabled={currentPage === totalPages && index === portfolioItems.length - 1}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
+                  aria-label="Move item down"
+                >
+                  <ArrowDown className="w-3 h-3" />
+                </button>
+                <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest ml-auto">
+                  Order {(currentPage - 1) * itemsPerPage + index + 1}
+                </span>
+              </div>
+
               {/* Metadata & Actions */}
               <div className="pt-4 border-t border-white/5 flex items-center justify-between">
                 <span className="text-[10px] font-black text-white/20">{item.year} // REPO</span>
@@ -178,20 +219,42 @@ const DevDashboardItems = () => {
         ))}
       </div>
 
-      {/* 3. PAGINATION / LOAD MORE */}
-      {currentPage < totalPages && (
-        <div className="flex justify-center pt-12">
-          <button
-            onClick={() => setCurrentPage(prev => prev + 1)}
-            disabled={isLoading}
-            className="group relative px-12 py-4 rounded-full overflow-hidden transition-all active:scale-95"
-          >
-             <span className="relative z-10 text-[10px] font-black uppercase tracking-[0.3em] text-white group-hover:text-black transition-colors duration-500">
-                Load More Repositories
-             </span>
-             <div className="absolute inset-0 bg-white translate-y-full group-hover:translate-y-0 transition-transform duration-500" />
-             <div className="absolute inset-0 border border-white/20 rounded-full" />
-          </button>
+      {/* 3. PAGINATION */}
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+            Page {currentPage} of {totalPages} · {totalItems} items
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1 || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-4 h-4" /> Prev
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => goToPage(page)}
+                disabled={isLoading}
+                className={`w-10 h-10 rounded-full text-[10px] font-black transition-all border ${
+                  page === currentPage
+                    ? 'bg-white text-black border-white'
+                    : 'bg-white/5 text-white/40 border-white/10 hover:border-white/30'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
     </div>

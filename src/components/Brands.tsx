@@ -101,10 +101,15 @@ const Brands = () => {
                   />
                 )}
 
-                {brand.websiteUrl && (
-                  <div className="mt-6 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/30 group-hover:text-white transition-colors">
+                {(brand.websiteUrl || brand.instagramUrl) && (
+                  <a
+                    href={brand.websiteUrl || brand.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-6 inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-white/30 group-hover:text-white transition-colors"
+                  >
                     Visit brand <ArrowUpRight className="w-3 h-3" />
-                  </div>
+                  </a>
                 )}
               </motion.div>
             ))}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Film, Link2, Pencil, Plus, Save, Trash2, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Film, Link2, Pencil, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApiClient } from "@/utils/apiClient";
 import { Button } from "@/components/ui/button";
@@ -35,13 +35,21 @@ const VideoManager = () => {
   const [previewUrl, setPreviewUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const itemsPerPage = 8;
 
   const loadVideos = async () => {
     try {
       setIsLoading(true);
-      const data = await get("/videos");
+      const data = await get(`/videos?page=${currentPage}&limit=${itemsPerPage}`);
       setVideos(data.items || []);
+      setTotalPages(data.pagination?.totalPages || 1);
+      setTotalItems(data.pagination?.totalItems || 0);
+      setError("");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -51,7 +59,12 @@ const VideoManager = () => {
 
   useEffect(() => {
     loadVideos();
-  }, []);
+  }, [currentPage]);
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -130,7 +143,11 @@ const VideoManager = () => {
     if (!window.confirm(`Delete "${video.title}"?`)) return;
     try {
       await del(`/videos/${video.id}`);
-      setVideos((prev) => prev.filter((v) => v.id !== video.id));
+      if (videos.length === 1 && currentPage > 1) {
+        setCurrentPage((p) => p - 1);
+      } else {
+        await loadVideos();
+      }
     } catch (err: any) {
       setError(err.message || "Failed to delete video");
     }
@@ -196,7 +213,7 @@ const VideoManager = () => {
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => handleMove(video, "up")}
-                    disabled={index === 0}
+                    disabled={currentPage === 1 && index === 0}
                     className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                     aria-label="Move up"
                   >
@@ -204,7 +221,7 @@ const VideoManager = () => {
                   </button>
                   <button
                     onClick={() => handleMove(video, "down")}
-                    disabled={index === videos.length - 1}
+                    disabled={currentPage === totalPages && index === videos.length - 1}
                     className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                     aria-label="Move down"
                   >
@@ -220,6 +237,44 @@ const VideoManager = () => {
               </div>
             </motion.div>
           ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+            Page {currentPage} of {totalPages} · {totalItems} videos
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1 || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-4 h-4" /> Prev
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => goToPage(page)}
+                disabled={isLoading}
+                className={`w-10 h-10 rounded-full text-[10px] font-black transition-all border ${
+                  page === currentPage
+                    ? 'bg-white text-black border-white'
+                    : 'bg-white/5 text-white/40 border-white/10 hover:border-white/30'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 

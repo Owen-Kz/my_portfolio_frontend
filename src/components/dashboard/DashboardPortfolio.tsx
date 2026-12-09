@@ -15,6 +15,7 @@ const DashboardPortfolio = () => {
   const [error, setError] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [currentImageIndices, setCurrentImageIndices] = useState<Record<string, number>>({});
 
@@ -34,14 +35,14 @@ const DashboardPortfolio = () => {
       setIsLoading(true);
       const categoryParam = selectedCategory === 'All' ? '' : `&category=${selectedCategory}`;
       const response = await get(`/getMyPortfolioItems?page=${currentPage}&limit=${itemsPerPage}${categoryParam}`);
-      
-      if (currentPage === 1) setPortfolioItems(response.items);
-      else setPortfolioItems(prev => [...prev, ...response.items]);
-      
-      setTotalPages(response.total);
-      
+
+      setPortfolioItems(response.items || []);
+      setTotalPages(response.pagination?.totalPages || 1);
+      setTotalItems(response.pagination?.totalItems || 0);
+      setError(null);
+
       const newIndices = {...currentImageIndices};
-      response.items.forEach((item: any) => {
+      (response.items || []).forEach((item: any) => {
         if (!newIndices[item.id]) newIndices[item.id] = 0;
       });
       setCurrentImageIndices(newIndices);
@@ -72,6 +73,11 @@ const DashboardPortfolio = () => {
     e.preventDefault();
     // Logic to save itemToEdit via PUT
     setItemToEdit(null);
+  };
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
   };
 
   const handleMove = async (item: any, direction: 'up' | 'down') => {
@@ -110,7 +116,15 @@ const DashboardPortfolio = () => {
         ))}
       </div>
 
-      {/* 2. ADMIN PORTFOLIO GRID */}
+      {error && <p className="text-red-400 text-xs font-bold uppercase tracking-widest">{error}</p>}
+
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <div className="w-12 h-12 border-2 border-white/10 border-t-white rounded-full animate-spin" />
+        </div>
+      ) : portfolioItems.length === 0 ? (
+        <p className="text-sm text-white/40">No portfolio items yet.</p>
+      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {portfolioItems.map((item, index) => (
           <motion.div 
@@ -156,7 +170,7 @@ const DashboardPortfolio = () => {
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => handleMove(item, 'up')}
-                  disabled={index === 0}
+                  disabled={currentPage === 1 && index === 0}
                   className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                   aria-label="Move item up"
                 >
@@ -164,14 +178,14 @@ const DashboardPortfolio = () => {
                 </button>
                 <button
                   onClick={() => handleMove(item, 'down')}
-                  disabled={index === portfolioItems.length - 1}
+                  disabled={currentPage === totalPages && index === portfolioItems.length - 1}
                   className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                   aria-label="Move item down"
                 >
                   <ArrowDown className="w-3 h-3" />
                 </button>
                 <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest ml-auto">
-                  Order {index + 1}
+                  Order {(currentPage - 1) * itemsPerPage + index + 1}
                 </span>
               </div>
 
@@ -193,6 +207,46 @@ const DashboardPortfolio = () => {
           </motion.div>
         ))}
       </div>
+      )}
+
+      {/* PAGINATION */}
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+            Page {currentPage} of {totalPages} · {totalItems} items
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1 || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-4 h-4" /> Prev
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => goToPage(page)}
+                disabled={isLoading}
+                className={`w-10 h-10 rounded-full text-[10px] font-black transition-all border ${
+                  page === currentPage
+                    ? 'bg-white text-black border-white'
+                    : 'bg-white/5 text-white/40 border-white/10 hover:border-white/30'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* 3. EDIT MODAL (LIQUID GLASS OVERLAY) */}
       <AnimatePresence>

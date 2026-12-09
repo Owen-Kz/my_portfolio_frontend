@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Image as ImageIcon, Instagram, Globe, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Image as ImageIcon, Instagram, Globe, Pencil, Plus, Save, Trash2, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApiClient } from "@/utils/apiClient";
 import { Button } from "@/components/ui/button";
@@ -34,13 +34,21 @@ const BrandManager = () => {
   const [logoPreview, setLogoPreview] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  const itemsPerPage = 8;
 
   const loadBrands = async () => {
     try {
       setIsLoading(true);
-      const data = await get("/brands");
+      const data = await get(`/brands?page=${currentPage}&limit=${itemsPerPage}`);
       setBrands(data.items || []);
+      setTotalPages(data.pagination?.totalPages || 1);
+      setTotalItems(data.pagination?.totalItems || 0);
+      setError("");
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -50,7 +58,12 @@ const BrandManager = () => {
 
   useEffect(() => {
     loadBrands();
-  }, []);
+  }, [currentPage]);
+
+  const goToPage = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
+    setCurrentPage(page);
+  };
 
   const openCreate = () => {
     setEditing(null);
@@ -116,7 +129,11 @@ const BrandManager = () => {
     if (!window.confirm(`Delete "${brand.name}"?`)) return;
     try {
       await del(`/brands/${brand.id}`);
-      setBrands((prev) => prev.filter((b) => b.id !== brand.id));
+      if (brands.length === 1 && currentPage > 1) {
+        setCurrentPage((p) => p - 1);
+      } else {
+        await loadBrands();
+      }
     } catch (err: any) {
       setError(err.message || "Failed to delete brand");
     }
@@ -182,7 +199,7 @@ const BrandManager = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleMove(brand, "up")}
-                  disabled={index === 0}
+                  disabled={currentPage === 1 && index === 0}
                   className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                   aria-label="Move up"
                 >
@@ -190,7 +207,7 @@ const BrandManager = () => {
                 </button>
                 <button
                   onClick={() => handleMove(brand, "down")}
-                  disabled={index === brands.length - 1}
+                  disabled={currentPage === totalPages && index === brands.length - 1}
                   className="p-2 rounded-lg bg-white/5 hover:bg-white/10 disabled:opacity-20"
                   aria-label="Move down"
                 >
@@ -205,6 +222,44 @@ const BrandManager = () => {
               </div>
             </motion.div>
           ))}
+        </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/30">
+            Page {currentPage} of {totalPages} · {totalItems} brands
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => goToPage(currentPage - 1)}
+              disabled={currentPage === 1 || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              <ChevronLeft className="w-4 h-4" /> Prev
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+              <button
+                key={page}
+                onClick={() => goToPage(page)}
+                disabled={isLoading}
+                className={`w-10 h-10 rounded-full text-[10px] font-black transition-all border ${
+                  page === currentPage
+                    ? 'bg-white text-black border-white'
+                    : 'bg-white/5 text-white/40 border-white/10 hover:border-white/30'
+                }`}
+              >
+                {page}
+              </button>
+            ))}
+            <button
+              onClick={() => goToPage(currentPage + 1)}
+              disabled={currentPage === totalPages || isLoading}
+              className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-20 disabled:pointer-events-none"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       )}
 
