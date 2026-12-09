@@ -58,7 +58,7 @@ const Videos = () => {
         <div className="mb-20 space-y-4">
           <span className="text-xs font-black tracking-[0.5em] text-white/30 uppercase">Motion Work</span>
           <h2 className="text-6xl md:text-9xl font-black tracking-tighter leading-none italic uppercase">
-            Edited <br /> <span className="text-white/10">Videos</span>
+            Frames <br /> <span className="text-white/10">In Motion</span>
           </h2>
         </div>
 

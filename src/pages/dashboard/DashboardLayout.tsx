@@ -3,6 +3,14 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { Toaster } from '@/components/ui/toaster';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { 
   LayoutDashboard, 
   Image, 
@@ -46,6 +54,17 @@ const DashboardLayout = () => {
     { label: 'Graphic Design', type: 'design', icon: Image, desc: 'Logos, Branding, Art' },
     { label: 'Development', type: 'dev', icon: Terminal, desc: 'Websites, Apps, APIs' }
   ];
+
+  const quickActions = [
+    { label: 'Upload Design', path: '/dashboard/upload', icon: Image },
+    { label: 'Upload Dev Work', path: '/dashboard/upload/dev', icon: Terminal },
+    { label: 'Add Brand', path: '/dashboard/brands', icon: Briefcase },
+    { label: 'Add Video', path: '/dashboard/videos', icon: Video },
+  ];
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   return (
     <div className="flex h-screen bg-[#050505]/90  text-white overflow-hidden font-sans">
@@ -128,9 +147,29 @@ const DashboardLayout = () => {
               </h2>
            </div>
            <div className="flex items-center gap-4">
-              <Button size="sm" variant="outline" className="rounded-full border-white/10 bg-transparent text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black">
-                Quick Action <Plus className="ml-2 w-3 h-3" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" className="rounded-full border-white/10 bg-transparent text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black">
+                    Quick Actions <Plus className="ml-2 w-3 h-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 border-white/10 bg-[#111111] text-white">
+                  <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-white/40">
+                    Create or manage
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-white/10" />
+                  {quickActions.map((action) => (
+                    <DropdownMenuItem
+                      key={action.path}
+                      onSelect={() => navigate(action.path)}
+                      className="cursor-pointer gap-3 py-2.5 text-xs font-bold uppercase tracking-wider focus:bg-white/10 focus:text-white"
+                    >
+                      <action.icon className="h-4 w-4 text-white/50" />
+                      {action.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
            </div>
         </header>
 
@@ -163,12 +202,97 @@ const DashboardLayout = () => {
           </button>
           <button 
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? 'Close dashboard menu' : 'Open dashboard menu'}
+            aria-expanded={isMobileMenuOpen}
             className={`p-3 rounded-full transition-all ${isMobileMenuOpen ? 'bg-white text-black' : 'text-white/40'}`}
           >
-            <Menu className="w-5 h-5" />
+            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </nav>
+
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close dashboard menu"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 z-[105] bg-black/60 backdrop-blur-sm md:hidden"
+            />
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 20, scale: 0.96 }}
+              className="fixed bottom-28 left-5 right-5 z-[110] max-h-[70vh] overflow-y-auto rounded-[2rem] border border-white/10 bg-[#111111]/95 p-6 shadow-2xl backdrop-blur-2xl md:hidden"
+            >
+              <p className="mb-3 text-[10px] font-black uppercase tracking-[0.3em] text-white/30">
+                Dashboard
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {navItems.map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold uppercase tracking-wider transition-colors ${
+                      isActive(item.path)
+                        ? 'bg-white text-black'
+                        : 'text-white/60 hover:bg-white/10 hover:text-white'
+                    }`}
+                  >
+                    <item.icon className="h-4 w-4" />
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="my-5 border-t border-white/10" />
+              <p className="mb-3 text-[10px] font-black uppercase tracking-[0.3em] text-white/30">
+                Quick Actions
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {quickActions.map((action) => (
+                  <Link
+                    key={action.path}
+                    to={action.path}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-3 text-xs font-bold uppercase tracking-wider text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <action.icon className="h-4 w-4" />
+                    {action.label}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="my-5 border-t border-white/10" />
+              <div className="flex gap-2">
+                <Link
+                  to="/"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-bold uppercase tracking-wider text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  Preview Site
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-3 text-xs font-bold uppercase tracking-wider text-red-300 transition-colors hover:bg-red-500/10"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* 4. MODERN MOBILE DRAWER (Curved) */}
       <AnimatePresence>

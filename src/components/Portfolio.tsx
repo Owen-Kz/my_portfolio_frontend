@@ -3,6 +3,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink, Eye, ChevronLeft, ChevronRight, X, ArrowUpRight } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { API_BASE, apiHeaders } from "@/lib/apiBase";
 
 const Portfolio = () => {
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -25,7 +26,8 @@ const Portfolio = () => {
         setIsLoading(true);
         const categoryParam = selectedCategory === 'All' ? '' : `&category=${selectedCategory}`;
         const response = await fetch(
-          `https://manga.asfischolar.org/files?page=${currentPage}&limit=${itemsPerPage}${categoryParam}`
+          `${API_BASE}/files?page=${currentPage}&limit=${itemsPerPage}${categoryParam}`,
+          { headers: apiHeaders() }
         );
         const data = await response.json();
         

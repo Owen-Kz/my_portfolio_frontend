@@ -1,7 +1,6 @@
 // src/utils/apiClient.ts
 import { useAuth } from '../context/AuthContext';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'https://manga.asfischolar.org';
+import { API_BASE, apiHeaders } from '../lib/apiBase';
 
 export const useApiClient = () => {
   const { getAuthToken } = useAuth();
@@ -10,7 +9,8 @@ export const useApiClient = () => {
     const token = getAuthToken();
 
     const headers: Record<string, string> = {
-      'Authorization': `Bearer ${token}`
+      ...apiHeaders(),
+      'Authorization': `Bearer ${token}`,
     };
 
     if (body !== undefined && !isFormData) {

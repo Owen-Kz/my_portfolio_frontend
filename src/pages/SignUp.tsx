@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, UserPlus, Fingerprint, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { API_BASE, apiHeaders } from '@/lib/apiBase';
 
 const Signup = () => {
   const [name, setName] = useState('');
@@ -21,9 +22,9 @@ const Signup = () => {
     setError('');
 
     try {
-      const response = await fetch('https://manga.asfischolar.org/signup', {
+      const response = await fetch(`${API_BASE}/signup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
         body: JSON.stringify({ username: name, email, password }),
       });
       

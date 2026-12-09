@@ -1,4 +1,5 @@
 import LoadingScreen from '@/components/LoadingScreen';
+import { API_BASE, apiHeaders } from '@/lib/apiBase';
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -35,11 +36,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
           
           // Optional: Validate token with backend on refresh
           try {
-            const response = await fetch('https://manga.asfischolar.org/loggedIn', {
+            const response = await fetch(`${API_BASE}/loggedIn`, {
               method: 'POST',
               headers: {
                 'Authorization': `Bearer ${parsedUser.token}`,
                 'Content-Type': 'application/json',
+                ...apiHeaders(),
               },
             });
             
@@ -65,10 +67,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await fetch('https://manga.asfischolar.org/login', {
+      const response = await fetch(`${API_BASE}/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...apiHeaders(),
         },
         body: JSON.stringify({ email, password }),
       });
