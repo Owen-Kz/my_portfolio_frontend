@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL?: string;
-  readonly VITE_CORS_API_KEY?: string;
+  readonly VITE_UPLOAD_URL?: string;
 }
 
 interface ImportMeta {

@@ -5,28 +5,28 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  // Read all variables for this config only. Nothing from here reaches the
-  // client bundle unless it is copied to the two VITE_ names below.
+  // Read variables for this config only. The API key stays on the server:
+  // the deployed site uses api/[...path].js, and the dev server adds the key
+  // to proxied requests below. Nothing secret reaches the browser bundle.
   const env = loadEnv(mode, process.cwd(), "");
 
-  const apiBase =
-    env.VITE_API_URL || env.BACKEND_URL || "https://manga.asfischolar.org";
-  const apiKey = env.VITE_CORS_API_KEY || env.CORS_API_KEY || "";
-
-  // Vite exposes only VITE_ names. Copy the two values the frontend needs,
-  // so no other CORS_ or BACKEND_ variable can leak into the bundle.
-  process.env.VITE_API_URL = apiBase;
-  process.env.VITE_CORS_API_KEY = apiKey;
+  const backendUrl = (
+    env.BACKEND_URL || "https://manga.asfischolar.org"
+  ).replace(/\/+$/, "");
+  const apiKey = env.CORS_API_KEY || "";
 
   return {
     server: {
       host: "::",
       port: 8080,
       proxy: {
+        // Same path the serverless function uses, so the app works the same
+        // in development and in production.
         '/api': {
-          target: env.BACKEND_URL || 'https://shadow.asfischolar.org',
+          target: backendUrl,
           changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api/, '')
+          rewrite: (path) => path.replace(/^\/api/, ''),
+          headers: apiKey ? { 'X-API-Key': apiKey } : {},
         }
       }
     },

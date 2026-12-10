@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Eye, EyeOff, UserPlus, Fingerprint, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { API_BASE, apiHeaders } from '@/lib/apiBase';
+import { API_BASE } from '@/lib/apiBase';
 
 const Signup = () => {
   const [name, setName] = useState('');
@@ -24,7 +24,7 @@ const Signup = () => {
     try {
       const response = await fetch(`${API_BASE}/signup`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...apiHeaders() },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ username: name, email, password }),
       });
       

@@ -1,6 +1,6 @@
 // src/utils/apiClient.ts
 import { useAuth } from '../context/AuthContext';
-import { API_BASE, apiHeaders } from '../lib/apiBase';
+import { API_BASE, UPLOAD_BASE } from '../lib/apiBase';
 
 export const useApiClient = () => {
   const { getAuthToken } = useAuth();
@@ -9,7 +9,6 @@ export const useApiClient = () => {
     const token = getAuthToken();
 
     const headers: Record<string, string> = {
-      ...apiHeaders(),
       'Authorization': `Bearer ${token}`,
     };
 
@@ -17,7 +16,11 @@ export const useApiClient = () => {
       headers['Content-Type'] = 'application/json';
     }
 
-    const response = await fetch(`${API_BASE}${url}`, {
+    // File uploads go straight to the backend, not through the serverless
+    // function, which has a 4.5 MB body limit.
+    const base = isFormData ? UPLOAD_BASE : API_BASE;
+
+    const response = await fetch(`${base}${url}`, {
       method,
       headers,
       body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body)

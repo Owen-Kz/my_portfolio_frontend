@@ -10,17 +10,42 @@ The Vite dev server runs on port 8080 over plain http:
 `Owen_portfolio_1/.env`:
 
 ```
-VITE_API_URL=http://localhost:16000
-VITE_CORS_API_KEY=the-same-value-as-CORS_API_KEY-in-the-backend-.env
+# Optional. The default is /api.
+VITE_API_URL=/api
+# The backend that the Vite dev proxy calls.
+BACKEND_URL=http://localhost:16000
+# Server side only. Never goes into the browser bundle.
+CORS_API_KEY=the-same-value-as-CORS_API_KEY-in-the-backend-.env
 ```
 
-Vite puts env values into the built files. Change a value on the host (for example Vercel), then build again. A running old build keeps the old value, or no key at all.
+## The API key stays on the server
 
-The code reads the key from `VITE_CORS_API_KEY` or `CORS_API_KEY`. `VITE_CORS_API_KEY` is the safe name. The same value goes in the backend `CORS_API_KEY`.
+The browser never sends the API key. The app calls `/api/...` and the server adds the key:
 
-Only two values go into the browser bundle: the API base and the API key. `vite.config.ts` reads them from `VITE_API_URL` or `BACKEND_URL`, and from `VITE_CORS_API_KEY` or `CORS_API_KEY`. Every other variable stays on the server. Do not add `envPrefix` back: it would expose more.
+- In development, the Vite dev proxy adds `X-API-Key` and sends the request to `BACKEND_URL`.
+- Online, `api/[...path].js` is a Vercel serverless function. It reads `CORS_API_KEY`, adds `X-API-Key`, and sends the request to `BACKEND_URL` or `https://manga.asfischolar.org`.
 
-If the API answers `Invalid API key provided: undefined`, the build did not get the key. Check the variable name, then redeploy without build cache.
+Do not put `VITE_CORS_API_KEY` in the frontend env. Any `VITE_` value is copied into the browser files.
+
+On Vercel, set these for the frontend project, then redeploy:
+
+```
+CORS_API_KEY=the-same-value-as-the-backend
+BACKEND_URL=https://manga.asfischolar.org
+VITE_UPLOAD_URL=https://manga.asfischolar.org
+```
+
+Do not enable the build cache after you change a value. A Vite build keeps the values it had at build time.
+
+## Uploads
+
+A Vercel function cannot take a body larger than 4.5 MB. File uploads skip the function and go straight to the backend:
+
+- The app sends form-data to `VITE_UPLOAD_URL` (default `https://manga.asfischolar.org`).
+- The request carries the user's `Authorization: Bearer` token, no API key.
+- The backend accepts a valid signed token in place of `X-API-Key`, then `ValidateToken` checks the user.
+
+Set `VITE_UPLOAD_URL` to the deployed backend URL. The backend `CORS_ORIGIN` must include the frontend origin, which it already does.
 
 ## CORS
 

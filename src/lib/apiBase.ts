@@ -1,16 +1,16 @@
-// vite.config.ts copies the API base and the API key to these two VITE_
-// names. No other env variable reaches the client bundle.
-export const API_BASE = (
-  import.meta.env.VITE_API_URL || "https://manga.asfischolar.org"
+// The browser calls the serverless function at /api (api/[...path].js), which
+// adds the API key on the server. No key is in the client bundle.
+export const API_BASE = (import.meta.env.VITE_API_URL || "/api").replace(
+  /\/+$/,
+  ""
+);
+
+// Uploads go straight to the backend. A Vercel function cannot take a large
+// body, and file uploads are too big for it. The backend accepts the signed
+// user token from the Authorization header on these calls.
+export const UPLOAD_BASE = (
+  import.meta.env.VITE_UPLOAD_URL || "https://manga.asfischolar.org"
 ).replace(/\/+$/, "");
-
-const API_KEY = import.meta.env.VITE_CORS_API_KEY || "";
-
-export const apiHeaders = (): Record<string, string> => {
-  const headers: Record<string, string> = {};
-  if (API_KEY) headers["X-API-Key"] = API_KEY;
-  return headers;
-};
 
 interface PublicListResponse<T> {
   items: T[];
@@ -19,7 +19,7 @@ interface PublicListResponse<T> {
 export const fetchPublic = async <T = unknown>(
   path: string
 ): Promise<PublicListResponse<T>> => {
-  const response = await fetch(`${API_BASE}${path}`, { headers: apiHeaders() });
+  const response = await fetch(`${API_BASE}${path}`);
   if (!response.ok) {
     let message = "Request failed";
     try {

@@ -1,5 +1,5 @@
 import LoadingScreen from '@/components/LoadingScreen';
-import { API_BASE, apiHeaders } from '@/lib/apiBase';
+import { API_BASE } from '@/lib/apiBase';
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -41,7 +41,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
               headers: {
                 'Authorization': `Bearer ${parsedUser.token}`,
                 'Content-Type': 'application/json',
-                ...apiHeaders(),
               },
             });
             
@@ -71,7 +70,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          ...apiHeaders(),
         },
         body: JSON.stringify({ email, password }),
       });
