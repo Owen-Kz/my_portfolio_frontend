@@ -1,8 +1,10 @@
+// vite.config.ts copies the API base and the API key to these two VITE_
+// names. No other env variable reaches the client bundle.
 export const API_BASE = (
-  import.meta.env.BACKEND_URL || "https://manga.asfischolar.org"
+  import.meta.env.VITE_API_URL || "https://manga.asfischolar.org"
 ).replace(/\/+$/, "");
 
-const API_KEY = import.meta.env.CORS_API_KEY;
+const API_KEY = import.meta.env.VITE_CORS_API_KEY || "";
 
 export const apiHeaders = (): Record<string, string> => {
   const headers: Record<string, string> = {};

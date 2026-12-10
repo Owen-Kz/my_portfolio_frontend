@@ -5,7 +5,18 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), "BACKEND_");
+  // Read all variables for this config only. Nothing from here reaches the
+  // client bundle unless it is copied to the two VITE_ names below.
+  const env = loadEnv(mode, process.cwd(), "");
+
+  const apiBase =
+    env.VITE_API_URL || env.BACKEND_URL || "https://manga.asfischolar.org";
+  const apiKey = env.VITE_CORS_API_KEY || env.CORS_API_KEY || "";
+
+  // Vite exposes only VITE_ names. Copy the two values the frontend needs,
+  // so no other CORS_ or BACKEND_ variable can leak into the bundle.
+  process.env.VITE_API_URL = apiBase;
+  process.env.VITE_CORS_API_KEY = apiKey;
 
   return {
     server: {
