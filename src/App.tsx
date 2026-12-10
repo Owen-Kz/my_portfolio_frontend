@@ -18,7 +18,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import WebPortfolioIndex from "./pages/WebPortfolioIndex";
 import DevDashboard from "./pages/dashboard/web/DashboardWeb";
 import UploadDevPortfolio from "./pages/dashboard/web/UploadDevPortfolio";
-
+  
 const queryClient = new QueryClient();
 
 const App = () => (
