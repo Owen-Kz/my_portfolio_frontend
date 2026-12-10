@@ -1,7 +1,4 @@
-// Serverless proxy for the portfolio backend. The API key lives here, on the
-// server, so the browser never holds it. Only JSON requests come here; file
-// uploads go straight to the backend because a function body is limited to
-// 4.5 MB.
+// Serverless proxy for the portfolio backend.
 const BACKEND_URL = (
   process.env.BACKEND_URL || "https://manga.asfischolar.org"
 ).replace(/\/+$/, "");
@@ -15,14 +12,21 @@ export default async function handler(request, response) {
       .json({ error: "API key is not configured on the server." });
   }
 
-  const { path, ...query } = request.query;
-  const segments = Array.isArray(path) ? path : path ? [path] : [];
+  // 1. Parse the URL robustly
+  // Use request.headers.host to construct a valid base URL
+  const url = new URL(request.url, `https://${request.headers.host}`);
+  
+  // 2. Extract segments from the pathname (e.g., "/api/videos" -> ["videos"])
+  const pathname = url.pathname;
+  const segments = pathname.replace(/^\/api\/?/, "").split("/").filter(Boolean);
+  
+  // 3. Extract query parameters
+  const query = Object.fromEntries(url.searchParams);
 
+  // 4. Construct the target URL
   const target = new URL(`${BACKEND_URL}/${segments.join("/")}`);
   for (const [name, value] of Object.entries(query)) {
-    for (const item of Array.isArray(value) ? value : [value]) {
-      if (item !== undefined) target.searchParams.append(name, String(item));
-    }
+    target.searchParams.append(name, String(value));
   }
 
   const method = request.method || "GET";
