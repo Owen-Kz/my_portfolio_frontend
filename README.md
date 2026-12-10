@@ -16,6 +16,8 @@ VITE_API_URL=/api
 BACKEND_URL=http://localhost:16000
 # Server side only. Never goes into the browser bundle.
 CORS_API_KEY=the-same-value-as-CORS_API_KEY-in-the-backend-.env
+# Uploads go straight to the backend, not through /api.
+VITE_UPLOAD_URL=http://localhost:16000
 ```
 
 ## The API key stays on the server
@@ -45,7 +47,15 @@ A Vercel function cannot take a body larger than 4.5 MB. File uploads skip the f
 - The request carries the user's `Authorization: Bearer` token, no API key.
 - The backend accepts a valid signed token in place of `X-API-Key`, then `ValidateToken` checks the user.
 
-Set `VITE_UPLOAD_URL` to the deployed backend URL. The backend `CORS_ORIGIN` must include the frontend origin, which it already does.
+The backend `CORS_ORIGIN` must include the frontend origin, which it already does.
+
+## Routing on Vercel
+
+`vercel.json` uses `rewrites`, not `routes`. A `routes` catch-all sends `/api/...` to `index.html`, so the browser gets the page instead of JSON. `rewrites` never touch a function or a real file, so:
+
+- `/api/files` goes to `api/[...path].js`.
+- `/assets/...`, `/sitemap.xml` and `/robots.txt` are served as files.
+- Every other path gets `index.html`, for the React router.
 
 ## CORS
 

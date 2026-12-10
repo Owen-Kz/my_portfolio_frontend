@@ -1,10 +1,7 @@
-// Serverless proxy for the portfolio backend.
-// CORS_API_KEY lives here, on the server. The browser never sees it.
-import { Readable } from "node:stream";
-
-// Keep the raw body: uploads use multipart/form-data.
-export const config = { api: { bodyParser: false } };
-
+// Serverless proxy for the portfolio backend. The API key lives here, on the
+// server, so the browser never holds it. Only JSON requests come here; file
+// uploads go straight to the backend because a function body is limited to
+// 4.5 MB.
 const BACKEND_URL = (
   process.env.BACKEND_URL || "https://manga.asfischolar.org"
 ).replace(/\/+$/, "");
@@ -23,35 +20,28 @@ export default async function handler(request, response) {
 
   const target = new URL(`${BACKEND_URL}/${segments.join("/")}`);
   for (const [name, value] of Object.entries(query)) {
-    if (value === undefined) continue;
     for (const item of Array.isArray(value) ? value : [value]) {
-      target.searchParams.append(name, String(item));
+      if (item !== undefined) target.searchParams.append(name, String(item));
     }
   }
 
-  const headers = { "X-API-Key": apiKey };
-  const contentType = request.headers["content-type"];
-  if (contentType) headers["Content-Type"] = contentType;
+  const method = request.method || "GET";
+  const hasBody = request.body !== undefined && method !== "GET" && method !== "HEAD";
+
+  const headers = { "X-API-Key": apiKey, "Content-Type": "application/json" };
   if (request.headers.authorization) {
-    headers["Authorization"] = request.headers.authorization;
+    headers.Authorization = request.headers.authorization;
   }
 
-  const method = request.method || "GET";
-  const hasBody = method !== "GET" && method !== "HEAD";
-
   try {
-    const backendResponse = await fetch(target, {
+    const backend = await fetch(target, {
       method,
       headers,
-      body: hasBody ? Readable.toWeb(request) : undefined,
-      duplex: hasBody ? "half" : undefined,
-      redirect: "manual",
+      body: hasBody ? JSON.stringify(request.body) : undefined,
     });
 
-    const buffer = Buffer.from(await backendResponse.arrayBuffer());
-    const backendType = backendResponse.headers.get("content-type");
-    if (backendType) response.setHeader("Content-Type", backendType);
-    return response.status(backendResponse.status).send(buffer);
+    response.setHeader("Content-Type", "application/json");
+    return response.status(backend.status).send(await backend.text());
   } catch (error) {
     return response
       .status(502)

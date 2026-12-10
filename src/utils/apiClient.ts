@@ -1,23 +1,20 @@
 // src/utils/apiClient.ts
 import { useAuth } from '../context/AuthContext';
-import { API_BASE, UPLOAD_BASE } from '../lib/apiBase';
+import { API_BASE, UPLOAD_BASE, toJson } from '../lib/apiBase';
 
 export const useApiClient = () => {
   const { getAuthToken } = useAuth();
 
   const request = async (method: string, url: string, body?: any, isFormData = false) => {
-    const token = getAuthToken();
-
     const headers: Record<string, string> = {
-      'Authorization': `Bearer ${token}`,
+      'Authorization': `Bearer ${getAuthToken()}`,
     };
 
     if (body !== undefined && !isFormData) {
       headers['Content-Type'] = 'application/json';
     }
 
-    // File uploads go straight to the backend, not through the serverless
-    // function, which has a 4.5 MB body limit.
+    // File uploads skip the serverless function, which has a 4.5 MB body limit.
     const base = isFormData ? UPLOAD_BASE : API_BASE;
 
     const response = await fetch(`${base}${url}`, {
@@ -26,7 +23,7 @@ export const useApiClient = () => {
       body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body)
     });
 
-    return handleResponse(response);
+    return toJson(response);
   };
 
   const get = (url: string) => request('GET', url);
@@ -34,14 +31,6 @@ export const useApiClient = () => {
   const put = (url: string, body: any, isFormData = false) => request('PUT', url, body, isFormData);
   const patch = (url: string, body: any, isFormData = false) => request('PATCH', url, body, isFormData);
   const del = (url: string) => request('DELETE', url);
-
-  const handleResponse = async (response: Response) => {
-    if (!response.ok) {
-      const error = await response.json().catch(() => ({}));
-      throw new Error(error.error || error.message || 'Request failed');
-    }
-    return response.json();
-  };
 
   return { get, post, put, patch, del };
 };
