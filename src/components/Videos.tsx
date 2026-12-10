@@ -21,7 +21,7 @@ const Videos = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await fetchPublic("/videos");
+        const data = await fetchPublic<Video>("/videos");
         setVideos(data.items || []);
       } catch (err) {
         console.error("Failed to load videos:", err);

@@ -29,7 +29,7 @@ const Brands = () => {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await fetchPublic("/brands");
+        const data = await fetchPublic<Brand>("/brands");
         setBrands(data.items || []);
       } catch (err) {
         console.error("Failed to load brands:", err);

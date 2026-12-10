@@ -1,7 +1,8 @@
-// Public API base for sections that do not need a token (brands, videos)
-export const API_BASE = import.meta.env.BACKEND_URL || "https://manga.asfischolar.org";
+export const API_BASE = (
+  import.meta.env.VITE_API_URL || "https://manga.asfischolar.org"
+).replace(/\/+$/, "");
 
-const API_KEY = import.meta.env.CORS_API_KEY;
+const API_KEY = import.meta.env.VITE_CORS_API_KEY;
 
 export const apiHeaders = (): Record<string, string> => {
   const headers: Record<string, string> = {};
@@ -9,11 +10,30 @@ export const apiHeaders = (): Record<string, string> => {
   return headers;
 };
 
-export const fetchPublic = async (path: string) => {
+interface PublicListResponse<T> {
+  items: T[];
+}
+
+export const fetchPublic = async <T = unknown>(
+  path: string
+): Promise<PublicListResponse<T>> => {
   const response = await fetch(`${API_BASE}${path}`, { headers: apiHeaders() });
   if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error((error as any).error || "Request failed");
+    let message = "Request failed";
+    try {
+      const error: unknown = await response.json();
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "error" in error &&
+        typeof error.error === "string"
+      ) {
+        message = error.error;
+      }
+    } catch {
+      // Keep the generic message when the server does not return JSON.
+    }
+    throw new Error(message);
   }
-  return response.json();
+  return response.json() as Promise<PublicListResponse<T>>;
 };
